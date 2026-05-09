@@ -1,0 +1,36 @@
+# Environments
+dp_env/
+venv/
+.venv/
+env/
+
+# Data & Models
+NLP_Dataset/
+Vision_Dataset/
+model_out/
+outputs/
+runs/
+xai_test_out/
+
+# Large files
+*.pt
+*.pth
+*.safetensors
+*.h5
+*.onnx
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Notebooks outputs (optional)
+.ipynb_checkpoints/
+*.ipynb_checkpoints

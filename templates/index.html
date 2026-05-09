@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dark Pattern Detector</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <h1>Dark Pattern Detector</h1>
+        <p>Text -> NLP, Image -> Vision, Both -> both models.</p>
+      </header>
+
+      <section id="chat" class="chat"></section>
+
+      <form id="predict-form" class="composer">
+        <textarea
+          id="text-input"
+          name="text"
+          placeholder="Paste text here (optional)"
+          rows="4"
+        ></textarea>
+        <div class="controls">
+          <input id="image-input" name="image" type="file" accept="image/*" />
+          <button type="submit">Analyze</button>
+        </div>
+      </form>
+    </main>
+
+    <script>
+      const form = document.getElementById("predict-form");
+      const chat = document.getElementById("chat");
+      const textInput = document.getElementById("text-input");
+      const imageInput = document.getElementById("image-input");
+
+      function addBubble(role, html) {
+        const wrap = document.createElement("div");
+        wrap.className = `bubble ${role}`;
+        wrap.innerHTML = html;
+        chat.appendChild(wrap);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      function renderNlp(nlp) {
+        if (!nlp) return "<h3>NLP</h3><p>Not run.</p>";
+        if (!nlp.detected || nlp.detected.length === 0) {
+          return "<h3>NLP</h3><p>No dark pattern labels returned.</p>";
+        }
+        const items = nlp.detected
+          .map((d) => {
+            const importantWords = (d.important_words || [])
+              .map((w) => `${w.word} (${w.importance})`)
+              .join(", ");
+            const keywordEvidence =
+              d.keyword_matches && d.keyword_matches.length
+                ? `<div><b>Keyword evidence:</b> ${d.keyword_matches.join(", ")}</div>`
+                : "";
+            return `
+              <li>
+                <b>${d.label}</b> (${(d.confidence * 100).toFixed(1)}%)<br/>
+                <span><b>Text:</b> ${d.text}</span><br/>
+                <span><b>Why (XAI):</b> ${d.explanation || "N/A"}</span><br/>
+                <span><b>Confidence note:</b> ${d.confidence_explanation || "N/A"}</span><br/>
+                <span><b>Important words:</b> ${importantWords || "N/A"}</span>
+                ${keywordEvidence}
+              </li>
+            `;
+          })
+          .join("");
+        return `<h3>NLP Detections</h3><ul>${items}</ul>`;
+      }
+
+      function renderVision(vision) {
+        if (!vision) return "<h3>Vision</h3><p>Not run.</p>";
+        const detections = vision.detections || [];
+        const detBlock =
+          detections.length === 0
+            ? "<p>No dark pattern labels returned.</p>"
+            : `<ul>${detections
+                .map(
+                  (d) =>
+                    `<li><b>${d.label}</b> (${(d.confidence * 100).toFixed(1)}%)</li>`
+                )
+                .join("")}</ul>`;
+        return `
+          <h3>Vision Detections</h3>
+          ${detBlock}
+          <div class="img-row">
+            ${
+              vision.input_image_url
+                ? `<figure><figcaption>Input</figcaption><img src="${vision.input_image_url}" alt="Input"/></figure>`
+                : ""
+            }
+            ${
+              vision.pred_image_url
+                ? `<figure><figcaption>Prediction</figcaption><img src="${vision.pred_image_url}" alt="Prediction"/></figure>`
+                : ""
+            }
+          </div>
+        `;
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = textInput.value.trim();
+        const image = imageInput.files[0];
+
+        if (!text && !image) {
+          addBubble("assistant", "<p>Please enter text, image, or both.</p>");
+          return;
+        }
+
+        addBubble(
+          "user",
+          `<p>${text ? text.replace(/</g, "&lt;") : "(image only request)"}</p>`
+        );
+        addBubble("assistant", "<p>Analyzing...</p>");
+        const loadingBubble = chat.lastElementChild;
+
+        const formData = new FormData();
+        formData.append("text", text);
+        if (image) formData.append("image", image);
+
+        try {
+          const res = await fetch("/api/predict", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            loadingBubble.innerHTML = `<p>Error: ${data.error || "Request failed"}</p>`;
+            return;
+          }
+
+          loadingBubble.innerHTML = `
+            ${renderNlp(data.nlp)}
+            <hr/>
+            ${renderVision(data.vision)}
+          `;
+        } catch (err) {
+          loadingBubble.innerHTML = `<p>Error: ${err.message}</p>`;
+        }
+      });
+    </script>
+  </body>
+</html>
