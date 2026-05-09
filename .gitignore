@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+dp_env/
+venv/
+.venv/
+env/
+ENV/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+
+# Data, outputs, models (large files)
+NLP_Dataset/
+Vision_Dataset/
+model_out/
+outputs/
+runs/
+
+# Weights and checkpoints
+*.pt
+*.pth
+*.safetensors
+yolov8m.pt
+
+# Logs, caches
+*.log
+.pytest_cache/
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Keep large binary artifacts out of git. Use Git LFS for model weights and checkpoints.
